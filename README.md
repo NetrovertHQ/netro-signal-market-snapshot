@@ -10,11 +10,11 @@ When someone checks a Solana token, Netro Signal still gives its usual verdict (
 
 Netro Signal has 1,500+ users. The dev bag, "already ran" and holder lines came straight from things they asked for.
 
-> Status: built and tested against live data in staging. Each feature ships behind its own flag, off by default.
+> Status: live now in [@netrosignal_bot](https://t.me/netrosignal_bot) (1,500+ users). Each feature can still be switched off with its own flag.
 
 ## Screenshots
 
-Staging mockups with real data from Dec 5, 2026.
+Screenshots with real market data from Dec 5, 2026.
 
 | Check card | Why it moved | Dev watch | Dev sell alert |
 |---|---|---|---|
