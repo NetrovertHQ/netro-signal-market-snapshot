@@ -61,8 +61,8 @@ def mine(chat):
 
 
 # ---------- buttons ----------
-def STOP(mint, how="s"): return ("✋ Stop watching", f"dw:{how}:{mint}")
-LIST = ("📋 My watches", "dw:l")
+def STOP(mint, how="s"): return ("✋ Stop dev watch", f"dw:{how}:{mint}")
+LIST = ("📋 My dev watches", "dw:l")
 def CHECK(mint): return ("🔎 Check it again", f"dw:c:{mint}")
 
 
@@ -70,64 +70,64 @@ def CHECK(mint): return ("🔎 Check it again", f"dw:c:{mint}")
 def add(chat, mint, now=None):
     """Tap on 'Dev sell alert'. Returns (html, callback_buttons)."""
     now = now or time.time()
-    if not S.is_solana_mint(mint): return "Dev sell alerts work for Solana tokens for now.", None
-    if not enabled(): return "Dev sell alerts are paused right now.", None
+    if not S.is_solana_mint(mint): return "Dev watches work for Solana tokens for now.", None
+    if not enabled(): return "Dev watches are paused right now.", None
     with LOCK:
         ws = _load(); w = ws.get(_key(chat, mint))
     if w:
-        return (f"👀 You're already watching the dev on {sym_of(w)}. They hold {fmt_pct(100 * w['base_raw'] / w['supply'])} now.",
+        return (f"👀 A dev watch on {sym_of(w)} is already on. They hold {fmt_pct(100 * w['base_raw'] / w['supply'])} now.",
                 [STOP(mint), LIST])
     if len([1 for x in ws.values() if x.get("chat") == chat]) >= limit():
-        return (f"You're watching {limit()} devs, the most for now. Stop one first, then tap again.", [LIST])
+        return (f"You have {limit()} dev watches, the max. Stop one first, then tap again.", [LIST])
     d = S.data_for(mint, timeout=5)
-    if d is None: return "😕 Couldn't load that token right now. Try again in a bit.", [("🔄 Try again", "dw:a:" + mint)]
+    if d is None: return "😕 Couldn't start the dev watch right now. Try again in a bit.", [("🔄 Retry dev watch", "dw:a:" + mint)]
     info = d.get("info") or {}
     sym = (info.get("symbol") or "?").lstrip("$")
     dev = info.get("developer_address")
-    if not dev: return f"I don't know the dev wallet for ${esc(sym)}, so I can't watch it.", None
+    if not dev: return f"I don't know the dev wallet for ${esc(sym)}, so I can't start a dev watch.", None
     b = S.dev_balance(dev, mint)     # always a fresh chain read at tap time, even on an old card
     if not b: time.sleep(0.5); b = S.dev_balance(dev, mint)   # one retry for an RPC blip
-    if not b: return "😕 I can't read the dev wallet right now. Try again in a bit.", [("🔄 Try again", "dw:a:" + mint)]
+    if not b: return "😕 I can't read the dev wallet right now. Try again in a bit.", [("🔄 Retry dev watch", "dw:a:" + mint)]
     if b["pct"] < S._f("DEVWATCH_MIN_PCT", 0.5):
-        if b["pct"] < 0.005: return f"👤 The dev on ${esc(sym)} holds 0% now, so there's nothing left to sell. No watch needed.", None
-        return f"👤 The dev on ${esc(sym)} only holds {fmt_pct(b['pct'])} now, too little to watch.", None
+        if b["pct"] < 0.005: return f"👤 The dev on ${esc(sym)} holds 0% now, so there's nothing left to sell. No dev watch needed.", None
+        return f"👤 The dev on ${esc(sym)} only holds {fmt_pct(b['pct'])} now, too little for a dev watch.", None
     w = {"chat": chat, "mint": mint, "sym": sym, "dev": dev, "accounts": b["accounts"], "supply": b["supply"],
          "decimals": b["decimals"], "base_raw": b["raw"], "start_raw": b["raw"], "last_raw": b["raw"],
          "created": now, "last_event": now, "last_rescan": now}
     with LOCK:
         ws = _load()
-        if _key(chat, mint) in ws: return f"👀 You're already watching the dev on ${esc(sym)}.", [STOP(mint), LIST]
+        if _key(chat, mint) in ws: return f"👀 A dev watch on ${esc(sym)} is already on.", [STOP(mint), LIST]
         if len([1 for x in ws.values() if x.get("chat") == chat]) >= limit():
-            return (f"You're watching {limit()} devs, the most for now. Stop one first, then tap again.", [LIST])
+            return (f"You have {limit()} dev watches, the max. Stop one first, then tap again.", [LIST])
         ws[_key(chat, mint)] = w; _save(ws)
-    return (f"🔔 <b>Watching the dev on ${esc(sym)}</b>\n"
+    return (f"🔔 <b>Dev watch on ${esc(sym)} is on</b>\n"
             f"They hold {fmt_pct(b['pct'])} of supply now. I'll message you if they sell a quarter of that or more.\n"
-            f"<i>Watching for 7 days. Each alert restarts the clock.</i>", [STOP(mint), LIST])
+            f"<i>This dev watch lasts 7 days. Each alert restarts the clock.</i>", [STOP(mint), LIST])
 
 
 def stop(chat, mint):
     with LOCK:
         ws = _load(); w = ws.pop(_key(chat, mint), None)
         if w: _save(ws)
-    if not w: return "You weren't watching that one.", [LIST]
-    return f"✋ Stopped watching the dev on {sym_of(w)}.", [LIST]
+    if not w: return "No dev watch on that token.", [LIST]
+    return f"✋ Stopped the dev watch on {sym_of(w)}.", [LIST]
 
 
 def list_view(chat, now=None):
     now = now or time.time()
     ws = mine(chat)
     if not ws:
-        return ("🔔 You're not watching any devs.\nTap <b>🔔 Dev sell alert</b> under a Solana token check to start.", None)
-    lines = [f"🔔 <b>Your dev watches</b> ({len(ws)} of {limit()})", ""]
+        return ("🔔 You have no dev watches.\nTap <b>🔔 Dev sell alert</b> under a Solana token check to start one.", None)
+    lines = [f"🔔 <b>My dev watches</b> ({len(ws)} of {limit()})", ""]
     for w in ws:
         left = max(0, EXPIRE_S - (now - w.get("last_event", w.get("created", now))))
         days = math.ceil(left / 86400) if left > 0 else 0
         lines.append(f"• {sym_of(w)}: dev holds {fmt_pct(100 * w['last_raw'] / w['supply'])} · "
                      + (f"{days} days left" if days >= 2 else ("1 day left" if days == 1 else "ends today")))
-    lines += ["", "I'll message you if a dev sells. Tap one to stop it."]
+    lines += ["", "I'll message you if a dev sells. Tap one to stop that dev watch."]
     rows, row = [], []
     for w in ws:
-        row.append((f"✋ {('$' + (w.get('sym') or '?').lstrip('$'))[:12]}", f"dw:x:{w['mint']}"))
+        row.append((f"✋ Stop {('$' + (w.get('sym') or '?').lstrip('$'))[:10]}", f"dw:x:{w['mint']}"))
         if len(row) == 2: rows.append(row); row = []
     if row: rows.append(row)
     return "\n".join(lines), rows
@@ -151,7 +151,7 @@ def on_tap(chat, data):
 def command(chat, args=None):
     """/devwatch: list (and stop via buttons). Works even when paused, so users can still see and stop watches."""
     t, cb = list_view(chat)
-    if not enabled() and mine(chat): t += "\n\n<i>Dev sell alerts are paused right now.</i>"
+    if not enabled() and mine(chat): t += "\n\n<i>Dev watches are paused right now. You can still stop the dev watches you have.</i>"
     return t, None, cb
 
 
@@ -192,8 +192,8 @@ def alert_text(w, before_raw, now_raw, sold):
         what = ((f"The dev wallet sent out its last {fmt_pct(gone_pct)} of supply" if out
                  else f"The dev wallet sent out {fmt_pct(gone_pct)} of supply ({share:.0%} of their bag)")
                 + ". No sale showed in its recent swaps, so it may sit in another wallet now.")
-    tail = ("They hold 0% now. I've stopped watching this one." if out
-            else f"They hold {fmt_pct(now_pct)} now. Still watching, I'll tell you if they sell more.")
+    tail = ("They hold 0% now. I've stopped the dev watch on this one." if out
+            else f"They hold {fmt_pct(now_pct)} now. The dev watch stays on, I'll tell you if they sell more.")
     cb = [CHECK(w["mint"])] if out else [CHECK(w["mint"]), STOP(w["mint"], "q")]
     return f"{head}\n{what}\n{tail}", cb, out
 
@@ -215,7 +215,7 @@ def tick(send, log=lambda m: None, now=None, read=None, sold_check=None, rescan=
     for k, w in list(ws.items()):
         if now - w.get("last_event", w.get("created", now)) >= EXPIRE_S:
             ws.pop(k); changed = True
-            msgs.append((w["chat"], w["mint"], f"⌛ Stopped watching the dev on {sym_of(w)} after 7 quiet days.", [("🔔 Watch again", "dw:a:" + w["mint"])]))
+            msgs.append((w["chat"], w["mint"], f"⌛ Stopped the dev watch on {sym_of(w)} after 7 quiet days.", [("🔔 Restart dev watch", "dw:a:" + w["mint"])]))
     groups = {}
     for k, w in ws.items(): groups.setdefault((w["dev"], w["mint"]), []).append(k)
     # rescans (few per tick)

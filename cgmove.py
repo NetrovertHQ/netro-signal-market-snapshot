@@ -20,10 +20,10 @@ _CACHE = {}          # mint -> (t, note_html)
 _CTX = {"t": 0, "d": None}
 _LAST_TAP = {}       # (chat, mint) -> t
 
-FAIL_HTML = "😕 Couldn't load that right now. Try again in a bit."
-NO_DATA_HTML = "🤷 I don't have market data for this token yet."
-EVM_HTML = "This works for Solana tokens for now."
-OFF_HTML = "This button is paused right now. Paste the address again for a fresh check."
+FAIL_HTML = "😕 Couldn't load why it moved right now. Try again in a bit."
+NO_DATA_HTML = "🤷 I don't have market data for why this token moved yet."
+EVM_HTML = "Why it moved works for Solana tokens for now."
+OFF_HTML = "Why it moved is paused right now. Paste the address again for a fresh check."
 
 
 def enabled(): return S._flag("CG_WHY_ENABLED") and bool(S.key())
@@ -248,4 +248,4 @@ def on_tap(chat, data):
     _LAST_TAP[k] = time.time()
     if len(_LAST_TAP) > 5000: _LAST_TAP.clear()
     h, ok = note(mint)
-    return h, (None if ok else [("🔄 Try again", "mv:" + mint)])
+    return h, (None if ok else [("🔄 Retry why it moved", "mv:" + mint)])

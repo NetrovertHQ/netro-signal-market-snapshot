@@ -118,7 +118,7 @@ class Why(unittest.TestCase):
     def test_timeout_gives_retry(self):
         with mock.patch.object(M, "gather", return_value=None):
             h, cb = M.on_tap(1, "mv:" + MINT)
-        self.assertIn("Couldn't load", h); self.assertEqual(cb, [("🔄 Try again", "mv:" + MINT)])
+        self.assertIn("Couldn't load why it moved", h); self.assertEqual(cb, [("🔄 Retry why it moved", "mv:" + MINT)])
 
     def test_no_data_vs_down(self):
         with mock.patch.object(M, "gather", return_value={"pools": []}):
@@ -153,27 +153,27 @@ class DevWatch(unittest.TestCase):
 
     def test_add_confirm_and_duplicate(self):
         t, cb = D.add(7, MINT)
-        self.assertIn("Watching the dev on $BLEP", t); self.assertIn("hold 8.0% of supply", t)
-        self.assertEqual(cb, [("✋ Stop watching", "dw:s:" + MINT), ("📋 My watches", "dw:l")])
-        t2, _ = D.add(7, MINT); self.assertIn("already watching", t2)
+        self.assertIn("Dev watch on $BLEP is on", t); self.assertIn("hold 8.0% of supply", t)
+        self.assertEqual(cb, [("✋ Stop dev watch", "dw:s:" + MINT), ("📋 My dev watches", "dw:l")])
+        t2, _ = D.add(7, MINT); self.assertIn("already on", t2)
         self.assertEqual(len(D.mine(7)), 1)
 
     def test_limit(self):
         for c in "abcde": D.add(7, MINT[:-5] + "pum" + c + c)
-        t, cb = D.add(7, MINT); self.assertIn("watching 5 devs", t); self.assertEqual(cb, [("📋 My watches", "dw:l")])
+        t, cb = D.add(7, MINT); self.assertIn("You have 5 dev watches, the max", t); self.assertEqual(cb, [("📋 My dev watches", "dw:l")])
 
     def test_dev_already_out_or_small(self):
         with mock.patch.object(S, "dev_balance", return_value={"raw": 0, "supply": 1000, "decimals": 6, "pct": 0.0, "accounts": []}):
             self.assertIn("holds 0% now", D.add(7, MINT)[0])
         with mock.patch.object(S, "dev_balance", return_value={"raw": 3, "supply": 1000, "decimals": 6, "pct": 0.3, "accounts": ["A"]}):
-            self.assertIn("too little to watch", D.add(7, MINT)[0])
+            self.assertIn("too little for a dev watch", D.add(7, MINT)[0])
         self.assertEqual(D.mine(7), [])
 
     def test_unreadable_dev_or_cg_down(self):
         with mock.patch.object(S, "dev_balance", return_value=None):
-            t, cb = D.add(7, MINT); self.assertIn("can't read the dev wallet", t); self.assertEqual(cb[0][1], "dw:a:" + MINT)
+            t, cb = D.add(7, MINT); self.assertIn("can't read the dev wallet", t); self.assertEqual(cb[0], ("🔄 Retry dev watch", "dw:a:" + MINT))
         with mock.patch.object(S, "data_for", return_value=None):
-            self.assertIn("Couldn't load", D.add(7, MINT)[0])
+            self.assertIn("Couldn't start the dev watch", D.add(7, MINT)[0])
         d = snap(); d["info"]["developer_address"] = None
         with mock.patch.object(S, "data_for", return_value=d):
             self.assertIn("don't know the dev wallet", D.add(7, MINT)[0])
@@ -184,10 +184,10 @@ class DevWatch(unittest.TestCase):
 
     def test_stop_and_list(self):
         D.add(7, MINT)
-        t, rows = D.list_view(7); self.assertIn("Your dev watches</b> (1 of 5)", t); self.assertIn("$BLEP: dev holds 8.0% · 7 days left", t)
-        self.assertEqual(rows, [[("✋ $BLEP", "dw:x:" + MINT)]])
-        t, cb, mode = D.on_tap(7, "dw:x:" + MINT); self.assertEqual(mode, "edit"); self.assertIn("not watching any devs", t)
-        self.assertIn("weren't watching", D.stop(7, MINT)[0])
+        t, rows = D.list_view(7); self.assertIn("My dev watches</b> (1 of 5)", t); self.assertIn("$BLEP: dev holds 8.0% · 7 days left", t)
+        self.assertEqual(rows, [[("✋ Stop $BLEP", "dw:x:" + MINT)]])
+        t, cb, mode = D.on_tap(7, "dw:x:" + MINT); self.assertEqual(mode, "edit"); self.assertIn("no dev watches", t)
+        self.assertIn("No dev watch on that token", D.stop(7, MINT)[0])
 
     def run_tick(self, amt, sold=True, now=None):
         sent = []
@@ -203,13 +203,13 @@ class DevWatch(unittest.TestCase):
         D.add(7, MINT); s = self.run_tick(20)
         self.assertEqual(len(s), 1); t = s[0][1]
         self.assertIn("Dev sold $BLEP", t); self.assertIn("sold 6.0% of supply, about 75% of their bag", t); self.assertIn("hold 2.0% now", t)
-        self.assertEqual(s[0][2], [("🔎 Check it again", "dw:c:" + MINT), ("✋ Stop watching", "dw:q:" + MINT)])
+        self.assertEqual(s[0][2], [("🔎 Check it again", "dw:c:" + MINT), ("✋ Stop dev watch", "dw:q:" + MINT)])
         self.assertEqual(D.mine(7)[0]["base_raw"], 20)
         self.assertEqual(self.run_tick(20), [])                          # no repeat alert
 
     def test_full_exit_alert_auto_stops(self):
         D.add(7, MINT); s = self.run_tick(None)                          # account closed
-        self.assertIn("Dev sold out of $BLEP", s[0][1]); self.assertIn("stopped watching", s[0][1])
+        self.assertIn("Dev sold out of $BLEP", s[0][1]); self.assertIn("stopped the dev watch", s[0][1])
         self.assertEqual(D.mine(7), [])
 
     def test_moved_not_sold_wording(self):
@@ -229,7 +229,7 @@ class DevWatch(unittest.TestCase):
     def test_expiry_after_7_quiet_days(self):
         D.add(7, MINT, now=NOW - 8 * 86400)
         s = self.run_tick(80, now=NOW)
-        self.assertIn("after 7 quiet days", s[0][1]); self.assertEqual(s[0][2], [("🔔 Watch again", "dw:a:" + MINT)]); self.assertEqual(D.mine(7), [])
+        self.assertIn("Stopped the dev watch on $BLEP after 7 quiet days", s[0][1]); self.assertEqual(s[0][2], [("🔔 Restart dev watch", "dw:a:" + MINT)]); self.assertEqual(D.mine(7), [])
 
     def test_two_users_same_token_one_read(self):
         D.add(7, MINT); D.add(8, MINT); reads = []

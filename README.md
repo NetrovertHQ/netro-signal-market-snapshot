@@ -39,7 +39,7 @@ Any line with missing or shaky data is left out. The block never guesses.
 
 **Why it moved** lists the price move (5m, 1h, 6h, 24h), volume against normal, buys vs sells, big recent trades, new pools, and wider context (SOL, the whole market, Solana trending pools, CoinGecko top gainers, category volume). Then it says what stands out, or "No clear reason in the data". It never guesses at news.
 
-**Dev sell alert** is offered only when we can read the dev wallet on chain and the dev still holds 0.5% or more. You get a message when the dev's bag drops by a quarter or more, with how much went and what's left. Fully out ends the watch. Watches last 7 days from the last alert, 5 per user. `/devwatch` lists them with stop buttons.
+**Dev sell alert** is offered only when we can read the dev wallet on chain and the dev still holds 0.5% or more. You get a message when the dev's bag drops by a quarter or more, with how much went and what's left. Fully out ends the dev watch. Dev watches last 7 days from the last alert, 5 per user. `/devwatch` lists them with stop buttons.
 
 ## Setup
 
@@ -89,7 +89,7 @@ The dev watcher remembers the dev's token accounts and reads them all with `getM
   - **Holder split**: top 10 wallets with pool wallets left out
 - **Live dev balance check** on Solana, added after testing showed CoinGecko's dev number lags on new tokens
 - **📈 Why it moved**: a sourced note from market data, with "No clear reason in the data" when nothing stands out, a retry when CoinGecko is slow, and a 2 minute cache
-- **🔔 Dev sell alert**: tap to watch a dev wallet, a background watcher with batched on-chain reads, alerts with how much was sold and what's left, auto-stop when the dev is out, 7 day expiry, 5 watches per user, and `/devwatch` to see and stop them
+- **🔔 Dev sell alert**: tap to start a dev watch, a background checker with batched on-chain reads, alerts with how much was sold and what's left, auto-stop when the dev is out, 7 day expiry, 5 dev watches per user, and `/devwatch` to see and stop them
 - A hard 2.5 second budget, caches, its own rate limits, and a separate on/off flag for each feature
 - Hooks into the bot's check paths (paste an address, /check, onboarding) without touching the verdict, alerts or practice trading
 - 62 offline tests, plus live runs on an established token, a mid-cap meme, a fresh pump.fun launch, a token whose dev sold and one where the dev still holds
