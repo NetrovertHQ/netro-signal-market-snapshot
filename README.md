@@ -1,6 +1,6 @@
 # netro-signal-market-snapshot
 
-Market context for [Netro Signal](https://t.me/netrosignal_bot), the Telegram bot that checks a token before you buy it. Built on the CoinGecko on-chain API and Solana.
+Market context for [Netro Signal](https://t.me/netrosignal_bot), the Telegram bot that checks a token before you buy it. Built on the Coingecko on-chain API and Solana.
 
 When someone checks a Solana token, Netro Signal still gives its usual verdict (Buy, Careful or Skip). Under it, this adds:
 
@@ -45,7 +45,7 @@ Any line with missing or shaky data is left out. The block never guesses.
 
 ```bash
 pip install -r requirements.txt
-cp .env.example .env        # add your CoinGecko API key (and a Solana RPC for --dev)
+cp .env.example .env        # add your Coingecko API key (and a Solana RPC for --dev)
 python demo.py JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN          # snapshot
 python demo.py <mint> --why                                          # Why it moved
 python demo.py <mint> --dev                                          # live dev wallet read
@@ -77,7 +77,7 @@ Speed: the snapshot starts at the same moment as the bot's own safety check. The
 
 Snapshot, buttons and watcher are Solana only for now. Other chains get the normal card with no extra block or buttons.
 
-CoinGecko's dev holding number can lag on brand-new tokens. In testing it showed 0% for a dev who still held 7.6%, and about 0.1% for devs who had already sold. So we read the dev wallet straight from a Solana RPC node (`getTokenAccountsByOwner`, `getTokenSupply`) and trust that over the API number.
+Coingecko's dev holding number can lag on brand-new tokens. In testing it showed 0% for a dev who still held 7.6%, and about 0.1% for devs who had already sold. So we read the dev wallet straight from a Solana RPC node (`getTokenAccountsByOwner`, `getTokenSupply`) and trust that over the API number.
 
 The dev watcher remembers the dev's token accounts and reads them all with `getMultipleAccounts`, 100 accounts per call, every ~75 seconds. It re-lists the dev's accounts every 6 hours. A failed read never triggers an alert.
 
@@ -96,7 +96,7 @@ The dev watcher remembers the dev's token accounts and reads them all with `getM
 
 ## Attribution
 
-Market data from the [CoinGecko API](https://www.coingecko.com/en/api?utm_source=netrosignal&utm_medium=referral). Every snapshot and note ends with "Powered by CoinGecko API", following the [CoinGecko attribution guide](https://brand.coingecko.com/resources/attribution-guide). Netro Signal is not affiliated with CoinGecko.
+Market data from the [Coingecko API](https://www.coingecko.com/en/api?utm_source=netrosignal&utm_medium=referral). Every snapshot and note ends with "Powered by CoinGecko API", following the [CoinGecko attribution guide](https://brand.coingecko.com/resources/attribution-guide). Netro Signal is not affiliated with CoinGecko.
 
 Not financial advice. Everything here is information only.
 
