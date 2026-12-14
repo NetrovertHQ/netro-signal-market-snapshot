@@ -55,7 +55,7 @@ python -m unittest discover -s tests
 
 How it plugs into a bot: [docs/INTEGRATION.md](docs/INTEGRATION.md).
 
-## How the CoinGecko API is used
+## How the Coingecko API is used
 
 All calls go to `https://pro-api.coingecko.com/api/v3` with the `x-cg-pro-api-key` header.
 
